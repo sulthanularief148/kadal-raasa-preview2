@@ -43,25 +43,26 @@ function status(){var t=new Date(Date.now()+330*6e4),m=t.getUTCHours()*60+t.getU
 status();setInterval(status,60000);
 
 /* ---------- the long table ---------- */
-var feast=$('#feast'),cam=$('.cam'),film=KRFilm($('#film'),{base:'film/table',n:{l:97,p:97}}),dish=$$('.dish'),opener=$('.open'),end=$('.end'),jump=$('.jump'),last=8,pos=0,H=innerHeight,ly=-1;
+var feast=$('#feast'),cam=$('.cam'),film=KRFilm($('#film'),{base:'film/table',n:{l:97,p:97}}),dish=$$('.dish'),opener=$('.open'),end=$('.end'),jump=$('.jump'),last=8,pos=0,H=innerHeight,ly=-1,touch=matchMedia('(pointer: coarse)').matches,vw=innerWidth,F={top:0,run:1,end:0},shade=$('.shade');
 var names=dish.map(function(d,i){var b=D.createElement('button');b.type='button';b.textContent=$('h2 b',d).textContent;b.onclick=function(){to(i+1)};jump.appendChild(b);return b});
-function goal(){var r=feast.getBoundingClientRect();return clamp(-r.top/(r.height-H),0,1)*last}
-function to(i){scrollTo({top:feast.offsetTop+i/last*(feast.offsetHeight-H),behavior:calm?'auto':'smooth'})}
-/* the camera rests at each dish, and moves in between */
-function rest(u){var i=Math.floor(u),f=u-i;return i+clamp((f-.16)/.68,0,1)}
-function show(e,o,y){e.style.opacity=o.toFixed(3);e.style.visibility=o<.02?'hidden':'visible';e.style.translate='0 '+(calm?0:y).toFixed(1)+'px'}
-function paint(){var u=pos;film.at(rest(u)/last);var o0=1-clamp((u-.12)/.3,0,1);show(opener,o0,-u*120);
- dish.forEach(function(d,i){var a=u-(i+1),o=1-clamp((Math.abs(a)-.2)/.2,0,1);show(d,o,-a*110);names[i].style.setProperty('--f',clamp(u-i-.5,0,1).toFixed(3))});
- show(end,clamp((u-7.6)/.3,0,1),(8-u)*90);cam.style.setProperty('--shade',Math.min(clamp((u-.4)/.4,0,1),clamp((7.75-u)/.3,0,1)).toFixed(3));cam.style.setProperty('--jump',clamp((u-.5)/.3,0,1)*clamp((7.6-u)/.2,0,1)>.5?1:0)}
+function measure(){H=innerHeight;F.top=feast.offsetTop;F.end=F.top+feast.offsetHeight;F.run=feast.offsetHeight-cam.offsetHeight}
+function goal(){return clamp((scrollY-F.top)/F.run,0,1)*last}
+function to(i){scrollTo({top:F.top+i/last*F.run,behavior:calm?'auto':'smooth'})}
+function show(e,o,y){if(o<.02&&e._h)return;e._h=o<.02;e.style.opacity=o.toFixed(3);e.style.visibility=o<.02?'hidden':'visible';e.style.translate='0 '+(calm?0:y).toFixed(1)+'px'}
+function paint(){var u=pos;film.at(KRGlide(u)/last);var o0=1-clamp((u-.12)/.3,0,1);show(opener,o0,-u*120);
+ dish.forEach(function(d,i){var a=u-(i+1),o=1-clamp((Math.abs(a)-.28)/.18,0,1);show(d,o,-a*110);if(!touch)names[i].style.setProperty('--f',clamp(u-i-.5,0,1).toFixed(3))});
+ show(end,clamp((u-7.6)/.3,0,1),(8-u)*90);shade.style.opacity=(Math.min(clamp((u-.4)/.4,0,1),clamp((7.75-u)/.3,0,1))).toFixed(3);var j=u>.65&&u<7.5?1:0;if(j!==jump._on){jump._on=j;jump.style.opacity=j}}
 
 /* ---------- per-frame page motion ---------- */
 var par=$$('.sun,#say figure,.pic'),seas=$$('.sea'),bar=$('#bar'),plates=$$('.gh img');
-function frame(){requestAnimationFrame(frame);var y=scrollY,g=goal();if(Math.abs(g-pos)<.0004&&y===ly)return;ly=y;
- pos+=(g-pos)*(calm?1:.14);if(Math.abs(g-pos)<.0004)pos=g;if(y<feast.offsetTop+feast.offsetHeight)paint();
- bar.style.transform=feast.getBoundingClientRect().bottom<70?'translateY(-110%)':'';
+var lt=0,barOff=null;
+function frame(now){requestAnimationFrame(frame);var dt=Math.min(.05,((now||0)-lt)/1000||.016);lt=now||0;var y=scrollY,g=goal();if(Math.abs(g-pos)<.0004&&y===ly)return;ly=y;
+ pos+=(g-pos)*(calm?1:1-Math.exp(-dt*11));if(Math.abs(g-pos)<.0004)pos=g;var inFeast=y<F.end;if(inFeast)paint();
+ var away=y>F.end-70;if(away!==barOff){barOff=away;bar.style.transform=away?'translateY(-110%)':''}if(y<F.end-H*1.5)return;/* nothing below is on screen yet */
  if(calm){}else{par.forEach(function(f){var r=f.getBoundingClientRect();if(r.bottom>0&&r.top<H)f.style.setProperty('--py',((clamp((H-r.top)/(H+r.height),0,1)-.5)*13).toFixed(2)+'%')});
  seas.forEach(function(f,i){var r=f.getBoundingClientRect();if(r.bottom>-200&&r.top<H+200)f.style.setProperty('--px',((clamp((H-r.top)/(H+r.height),0,1)-.5)*(i%2?-13:13)).toFixed(2)+'%')});
  plates.forEach(function(f){var r=f.getBoundingClientRect();if(r.bottom>0&&r.top<H)f.style.setProperty('--rot',((H-f.parentNode.parentNode.getBoundingClientRect().top)*.035).toFixed(2)+'deg')})}
  var k=-1;grp.forEach(function(e,i){if(e.getBoundingClientRect().top<H*.4)k=i});if(k!==onG){if(chip[onG])chip[onG].classList.remove('on');onG=k;if(chip[k]){chip[k].classList.add('on');chips.scrollTo({left:chip[k].offsetLeft-40,behavior:calm?'auto':'smooth'})}}}
-addEventListener('resize',function(){H=innerHeight;ly=-1});paint();frame();
+/* the address bar of a phone changes the height while scrolling: nothing needs to be rebuilt for that */
+addEventListener('resize',function(){if(touch&&innerWidth===vw)return;vw=innerWidth;measure();ly=-1});addEventListener('load',measure);measure();paint();frame();
 })();

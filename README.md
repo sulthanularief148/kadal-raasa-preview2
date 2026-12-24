@@ -33,4 +33,6 @@ There is nothing to install or build. Open `index.html` in a browser, or run `py
 - Sea animals: iNaturalist photos by moxostoma (seer fish), Sarka Masova (prawn), Dan Schofield (crab) and Bill Levine (trevally), CC BY 4.0, cut out and colour adjusted. The squid is public domain.
 - Fonts: Anek by Ek Type, SIL Open Font License (`fonts/OFL.txt`).
 
+`vercel.json` keeps this demo out of Google search. Remove the `X-Robots-Tag` lines when the real site goes live.
+
 There is no music or sound on this site.
